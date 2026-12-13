@@ -1,22 +1,33 @@
-import React, { useState, useEffect, useRef, useContext } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { AlertCircle, Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
+import { 
+  Mail, 
+  Lock, 
+  Eye, 
+  EyeOff, 
+  ArrowRight, 
+  ArrowLeft, 
+  Loader2, 
+  AlertCircle, 
+  ShieldCheck 
+} from 'lucide-react';
 import Logo from '../components/Logo';
 
 const LoginPage = () => {
-  const { user, loginWithGoogle } = useContext(AuthContext);
+  const { user, login } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
   const [isLoading, setIsLoading] = useState(false);
-  const [isGsiReady, setIsGsiReady] = useState(false);
   const [error, setError] = useState('');
-  
-  const googleBtnRef = useRef(null);
 
   // Preserve intended destination after authentication
-  const from = location.state?.from?.pathname || '/dashboard';
+  const from = location.state?.from?.pathname || location.state?.from || '/dashboard';
 
   useEffect(() => {
     if (user) {
@@ -24,107 +35,48 @@ const LoginPage = () => {
     }
   }, [user, navigate, from]);
 
-  const handleCredentialResponse = async (response) => {
-    if (!response || !response.credential) {
-      setError('Unable to receive credentials from Google. Please try again.');
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      setError('Please enter both your email address and password.');
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setError('Please enter a valid email address.');
       return;
     }
 
     setIsLoading(true);
-    setError('');
 
     try {
-      const result = await loginWithGoogle(response.credential);
+      const result = await login(cleanEmail, password, true);
       if (result && result.success) {
         navigate(from, { replace: true });
       } else {
-        setError(result?.message || 'Authentication failed. Please try again.');
+        setError(result?.message || 'Invalid email or password. Please try again.');
       }
     } catch (err) {
-      console.error('Google auth error:', err);
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Authentication failed. Please verify your Google account.';
+      console.error('[Login Error]:', err);
+      let msg = 'Unable to log in. Please check your credentials and try again.';
+      if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+        msg = 'Connection to the authentication server timed out. Please retry in a few moments.';
+      } else if (!err.response) {
+        msg = 'Unable to reach the server. Please check your internet connection.';
+      } else if (err.response.status === 401) {
+        msg = err.response.data?.message || 'Invalid email or password.';
+      } else if (err.response.status === 503) {
+        msg = 'RoleFit AI server is waking up. Please wait a moment and try again.';
+      } else if (err.response.data?.message) {
+        msg = err.response.data.message;
+      }
       setError(msg);
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleCredentialResponseRef = useRef(handleCredentialResponse);
-  handleCredentialResponseRef.current = handleCredentialResponse;
-
-  useEffect(() => {
-    let isMounted = true;
-    const rawClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || import.meta.env.REACT_APP_GOOGLE_CLIENT_ID || '';
-    const clientId = typeof rawClientId === 'string' ? rawClientId.trim() : '';
-
-    const isValidClientId = Boolean(
-      clientId &&
-      clientId !== 'undefined' &&
-      clientId !== 'null' &&
-      !clientId.includes('your_google_oauth_client_id')
-    );
-
-    if (!isValidClientId) {
-      setError('Google Client ID is not configured on the client. Please set VITE_GOOGLE_CLIENT_ID in your environment variables.');
-      return;
-    }
-
-    const initGsi = () => {
-      if (!window.google?.accounts?.id || !isMounted) return false;
-
-      try {
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: (res) => handleCredentialResponseRef.current?.(res),
-          auto_select: false,
-          cancel_on_tap_outside: true,
-        });
-
-        if (googleBtnRef.current && isMounted) {
-          googleBtnRef.current.innerHTML = '';
-          window.google.accounts.id.renderButton(googleBtnRef.current, {
-            type: 'standard',
-            shape: 'rectangular',
-            theme: 'outline',
-            text: 'continue_with',
-            size: 'large',
-            logo_alignment: 'left',
-            width: 320,
-          });
-        }
-        setIsGsiReady(true);
-        return true;
-      } catch (e) {
-        console.error('GIS Error:', e);
-        setError('Failed to initialize Google Sign-In. Please check your network and configuration.');
-        return false;
-      }
-    };
-
-    if (window.google?.accounts?.id) {
-      initGsi();
-    } else {
-      const timer = setInterval(() => {
-        if (initGsi()) {
-          clearInterval(timer);
-        }
-      }, 150);
-      return () => {
-        isMounted = false;
-        clearInterval(timer);
-      };
-    }
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const handleManualTrigger = () => {
-    if (window.google?.accounts?.id) {
-      window.google.accounts.id.prompt();
-    } else {
-      setError('Google Identity Services is still loading. Please refresh.');
     }
   };
 
@@ -140,75 +92,141 @@ const LoginPage = () => {
         </div>
 
         {/* Auth Card */}
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 sm:p-10 text-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-[#0284C7] border border-sky-100 mb-4">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Google Authentication</span>
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 sm:p-10 text-left">
+          
+          <div className="flex items-center justify-between mb-4">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-[#0284C7] border border-sky-100">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Registered Candidate Login</span>
+            </div>
+            <Link 
+              to="/auth" 
+              className="text-xs font-medium text-slate-500 hover:text-[#0284C7] inline-flex items-center gap-1"
+            >
+              <ArrowLeft className="h-3 w-3" />
+              <span>Options</span>
+            </Link>
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
-            Welcome Back.
+            Welcome Back
           </h1>
-          <p className="text-sm text-[#475569] mt-2 mb-8 leading-relaxed">
-            Sign in with your Google account to access your resume analysis workspace and saved reports.
+          <p className="text-sm text-[#475569] mt-1.5 mb-6 leading-relaxed">
+            Sign in with your email and password to access your resume analysis workspace and saved reports.
           </p>
 
           {error && (
-            <div role="alert" className="mb-6 p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs sm:text-sm flex items-start gap-2.5 text-left">
+            <div role="alert" className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs sm:text-sm flex items-start gap-2.5">
               <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
               <div className="flex-1 leading-normal">{error}</div>
             </div>
           )}
 
-          {/* Google Button Container */}
-          <div className="flex flex-col items-center justify-center min-h-[50px] relative mb-6">
-            {isLoading && (
-              <div className="absolute inset-0 bg-white/90 z-20 flex items-center justify-center rounded-lg gap-2 text-sm font-medium text-[#0284C7]">
-                <Loader2 className="h-5 w-5 animate-spin" />
-                <span>Verifying with Google...</span>
-              </div>
-            )}
-
-            <div 
-              ref={googleBtnRef} 
-              className="flex justify-center w-full min-h-[44px]"
-              style={{ minHeight: '44px' }}
-            />
-
-            {!isGsiReady && !isLoading && (
-              <button
-                type="button"
-                onClick={handleManualTrigger}
-                className="w-full max-w-[320px] flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] text-sm font-medium hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0284C7] shadow-xs transition-all"
+          {/* Login Form: ONLY Email Address, Password, Show/Hide Password, Forgot Password link, Login button */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            
+            {/* Email Field */}
+            <div>
+              <label 
+                htmlFor="login-email" 
+                className="block text-xs font-semibold text-[#0F172A] uppercase tracking-wider mb-1.5"
               >
-                <svg className="h-4 w-4" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                </svg>
-                <span>Continue with Google</span>
-              </button>
-            )}
-          </div>
+                Email Address
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <Mail className="h-4 w-4" />
+                </div>
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[#0F172A] text-sm shadow-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] transition-all"
+                />
+              </div>
+            </div>
 
-          <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-center gap-1.5 text-xs text-[#475569]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-            <span>Secure passwordless sign-in managed by Google</span>
-          </div>
+            {/* Password Field with Show/Hide toggle and Forgot Password link */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label 
+                  htmlFor="login-password" 
+                  className="block text-xs font-semibold text-[#0F172A] uppercase tracking-wider"
+                >
+                  Password
+                </label>
+                <Link 
+                  to="/forgot-password" 
+                  className="text-xs font-semibold text-[#0284C7] hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <Lock className="h-4 w-4" />
+                </div>
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 bg-white text-[#0F172A] text-sm shadow-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
 
-          {/* Navigation link to Signup */}
-          <div className="mt-6 text-sm text-[#475569]">
-            Don't have an account yet?{' '}
-            <Link to="/signup" className="font-semibold text-[#0284C7] hover:underline">
-              Sign up with Google
+            {/* Login Button */}
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full !mt-5 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#0284C7] hover:bg-[#0369a1] text-white text-sm font-semibold shadow-xs hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Signing In...</span>
+                </>
+              ) : (
+                <>
+                  <span>Login</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Link: Don't have an account? Sign Up */}
+          <div className="mt-6 pt-5 border-t border-[#E2E8F0] text-center text-sm text-[#475569]">
+            Don't have an account?{' '}
+            <Link 
+              to="/signup" 
+              state={{ from }}
+              className="font-semibold text-[#0284C7] hover:underline"
+            >
+              Sign Up
             </Link>
           </div>
         </div>
 
         {/* Footer legal links */}
         <div className="mt-8 text-center text-xs text-[#475569] space-x-4">
-          <span>By continuing, you agree to RoleFit AI's</span>
+          <span>By signing in, you agree to RoleFit AI's</span>
           <br className="sm:hidden" />
           <Link to="/#terms" className="underline hover:text-[#0F172A]">Terms of Service</Link>
           <span>•</span>

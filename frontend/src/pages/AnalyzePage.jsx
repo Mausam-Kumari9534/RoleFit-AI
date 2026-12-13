@@ -12,7 +12,8 @@ import {
   CheckCircle2, 
   ArrowLeft,
   Briefcase,
-  ShieldCheck
+  ShieldCheck,
+  RotateCw
 } from 'lucide-react';
 
 const AnalyzePage = () => {
@@ -29,10 +30,12 @@ const AnalyzePage = () => {
   const fileInputRef = useRef(null);
 
   const steps = [
-    'Parsing PDF text and structure in ephemeral memory...',
-    'Mining job requirements and industry keywords...',
-    'Running semantic comparison and scoring with Gemini AI...',
-    'Finalizing RoleFit breakdown and saving report...'
+    'Uploading Resume',
+    'Extracting Resume Information',
+    'Analyzing Job Description',
+    'Matching Technical Skills',
+    'Generating Compatibility Score',
+    'Preparing Final Report'
   ];
 
   const handleDragOver = (e) => {
@@ -89,7 +92,8 @@ const AnalyzePage = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    if (loading) return; // Prevent duplicate requests
     setError('');
 
     if (!file) {
@@ -116,18 +120,20 @@ const AnalyzePage = () => {
     setLoading(true);
     setLoadingStep(0);
 
-    // Multi-step animated progress simulation
+    // Multi-step animated progress across the 6 analysis phases
     const interval = setInterval(() => {
       setLoadingStep(prev => (prev < steps.length - 1 ? prev + 1 : prev));
-    }, 2800);
+    }, 1800);
 
     const formData = new FormData();
     formData.append('resume', file);
     formData.append('jobDescription', trimmedJd);
 
     try {
+      // Use dedicated 120,000ms (120s) timeout for AI analysis to avoid premature abort
       const response = await axios.post('/api/analyze-resume', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 120000
       });
 
       clearInterval(interval);
@@ -141,7 +147,22 @@ const AnalyzePage = () => {
     } catch (err) {
       clearInterval(interval);
       console.error('Analysis error:', err);
-      const errMsg = err.response?.data?.error || err.response?.data?.message || 'Server error occurred during analysis. Please try again.';
+      let errMsg = 'Server error occurred during analysis. Please try again.';
+
+      if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+        errMsg = 'The AI resume analysis timed out after 120 seconds. The AI service is currently busy. Please click "Retry Analysis" below to try again.';
+      } else if (!err.response) {
+        errMsg = 'Cannot connect to the RoleFit AI server. Please verify your connection or check that the backend service is running.';
+      } else if (err.response.status === 401) {
+        errMsg = 'Your session has expired. Please log in again to analyze your resume.';
+      } else if (err.response.status === 429) {
+        errMsg = err.response.data?.error || 'Analysis request limit reached. Please wait a moment before trying again.';
+      } else if (err.response.data?.error) {
+        errMsg = err.response.data.error;
+      } else if (err.response.data?.message) {
+        errMsg = err.response.data.message;
+      }
+
       setError(errMsg);
       setLoading(false);
     }
@@ -282,11 +303,22 @@ Requirements:
             />
           </div>
 
-          {/* Error Banner */}
+          {/* Error Banner with Retry Option */}
           {error && (
-            <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
-              <div className="flex-1 text-xs sm:text-sm leading-relaxed">{error}</div>
+            <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
+                <div className="text-xs sm:text-sm leading-relaxed">{error}</div>
+              </div>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={loading}
+                className="self-end sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+                <span>Retry Analysis</span>
+              </button>
             </div>
           )}
 
@@ -316,23 +348,63 @@ Requirements:
             </button>
           </div>
 
-          {/* Loading Progress State */}
+          {/* Meaningful 6-Stage Progress Indicator */}
           {loading && (
-            <div className="bg-white rounded-2xl border border-[#BAE6FD] p-6 text-center space-y-4 shadow-sm animate-in fade-in duration-300">
-              <div className="mx-auto h-12 w-12 rounded-xl bg-sky-50 text-[#0284C7] flex items-center justify-center">
-                <Loader2 className="h-6 w-6 animate-spin" />
+            <div className="bg-white rounded-2xl border border-[#BAE6FD] p-6 sm:p-8 space-y-6 shadow-sm animate-in fade-in duration-300">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-sky-50 text-[#0284C7] flex items-center justify-center">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-[#0F172A]">
+                      Evaluating Resume Fit
+                    </h3>
+                    <p className="text-xs text-[#0284C7] font-semibold">
+                      Phase {loadingStep + 1} of {steps.length}: {steps[loadingStep]}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                  {Math.round(((loadingStep + 1) / steps.length) * 100)}%
+                </span>
               </div>
-              <h3 className="text-base font-bold text-[#0F172A]">
-                Evaluating Your Resume Alignment
-              </h3>
-              <p className="text-xs text-[#0284C7] font-medium transition-all">
-                {steps[loadingStep]}
-              </p>
-              <div className="w-full max-w-md mx-auto bg-slate-100 h-2 rounded-full overflow-hidden">
+
+              {/* Progress bar */}
+              <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
                 <div 
                   className="bg-[#0284C7] h-full transition-all duration-700 ease-out"
                   style={{ width: `${((loadingStep + 1) / steps.length) * 100}%` }}
                 />
+              </div>
+
+              {/* Step Badges */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-left">
+                {steps.map((stepName, idx) => {
+                  const isDone = idx < loadingStep;
+                  const isCurrent = idx === loadingStep;
+                  return (
+                    <div 
+                      key={stepName} 
+                      className={`p-2.5 rounded-lg border text-xs flex items-center gap-2 transition-colors ${
+                        isDone 
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800' 
+                          : isCurrent 
+                            ? 'border-sky-300 bg-sky-50 text-[#0284C7] font-semibold ring-1 ring-[#0284C7]/20' 
+                            : 'border-slate-100 bg-slate-50/70 text-slate-400'
+                      }`}
+                    >
+                      {isDone ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      ) : isCurrent ? (
+                        <Loader2 className="h-3.5 w-3.5 text-[#0284C7] animate-spin shrink-0" />
+                      ) : (
+                        <div className="h-3.5 w-3.5 rounded-full border border-slate-300 shrink-0" />
+                      )}
+                      <span className="truncate">{stepName}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

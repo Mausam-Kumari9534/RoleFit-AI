@@ -40,8 +40,8 @@ const LandingPage = () => {
       answer: 'Your resume is processed in ephemeral server memory and is never exposed through public URLs. Saved reports are protected by server-side resource ownership so only your authenticated account can ever view them.'
     },
     {
-      question: 'Why does RoleFit AI use Google-only authentication?',
-      answer: 'Google Identity Services provides fast, verified, passwordless sign-in. You never need to remember passwords or worry about credential compromises.'
+      question: 'How do I access my analysis workspace?',
+      answer: 'You can create a free account with your email and password in seconds. Your account securely stores your resume analyses, skill benchmarks, and interview preparation guides.'
     },
     {
       question: 'Does the AI fabricate qualifications or work history?',
@@ -76,7 +76,7 @@ const LandingPage = () => {
             {/* CTAs */}
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
               <Link
-                to={user ? "/analyze" : "/login"}
+                to={user ? "/analyze" : "/auth"}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-base font-semibold text-white bg-[#0284C7] hover:bg-[#0369a1] shadow-sm shadow-sky-200 transition-all hover:scale-[1.01] active:scale-[0.99]"
               >
                 <span>Analyze My Resume</span>
@@ -99,7 +99,7 @@ const LandingPage = () => {
               </div>
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                <span>Google-verified sign in</span>
+                <span>Secure email authentication</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -611,11 +611,11 @@ const LandingPage = () => {
               Ready to Optimize Your Resume?
             </h3>
             <p className="text-base text-[#475569] leading-relaxed">
-              Sign in with Google, upload your resume, and get an actionable match report in seconds.
+              Create your account, upload your resume, and get an actionable match report in seconds.
             </p>
             <div className="pt-2">
               <Link
-                to={user ? "/analyze" : "/signup"}
+                to={user ? "/analyze" : "/auth"}
                 className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl text-base font-semibold text-white bg-[#0284C7] hover:bg-[#0369a1] shadow-sm shadow-sky-200 transition-all hover:scale-[1.01]"
               >
                 <span>Analyze My Resume Now</span>

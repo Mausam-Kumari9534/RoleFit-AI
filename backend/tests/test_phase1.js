@@ -22,31 +22,30 @@ async function runTests() {
 
     try {
         // Clean test collections
-        await User.deleteMany({ email: { $regex: /@testjobfit\.com$/i } });
+        await User.deleteMany({ email: { $regex: /@(testjobfit|testrolefit)\.com$/i } });
         await Report.deleteMany({ jobTitle: 'Test Software Engineer' });
 
-        // TEST 1: User creation with Google-only schema
-        console.log('\n[Test 1] Testing User Model for Google-Only Auth...');
+        // TEST 1: User creation with Email and Password
+        console.log('\n[Test 1] Testing User Model for Email/Password Auth...');
         const userA = await User.create({
-            googleId: 'google_test_sub_user_a',
             email: 'user_a@testrolefit.com',
             fullName: 'User Alpha',
-            avatar: 'https://example.com/avatar_a.png',
+            password: 'Password123!',
             emailVerified: true,
-            authProvider: 'google'
+            authProvider: 'local'
         });
         assert.strictEqual(userA.emailVerified, true);
-        assert.strictEqual(userA.authProvider, 'google');
-        assert.strictEqual(userA.googleId, 'google_test_sub_user_a');
-        console.log('✓ User A created with Google identity successfully');
+        assert.strictEqual(userA.authProvider, 'local');
+        assert.strictEqual(await userA.matchPassword('Password123!'), true);
+        assert.strictEqual(await userA.matchPassword('WrongPassword'), false);
+        console.log('✓ User A created with hashed password and verified successfully');
 
         const userB = await User.create({
-            googleId: 'google_test_sub_user_b',
             email: 'user_b@testrolefit.com',
             fullName: 'User Beta',
-            avatar: 'https://example.com/avatar_b.png',
+            password: 'Password456!',
             emailVerified: true,
-            authProvider: 'google'
+            authProvider: 'local'
         });
         console.log('✓ User B created successfully');
 

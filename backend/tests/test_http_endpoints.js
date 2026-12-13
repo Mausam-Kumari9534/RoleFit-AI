@@ -44,13 +44,16 @@ async function runHttpTests() {
             });
         });
 
-        // TEST 1: Google Auth Signup/Login
-        console.log('\n[HTTP Test 1] POST /api/auth/google (Google Authentication)...');
-        const authRes = await fetch(`${baseUrl}/api/auth/google`, {
+        // TEST 1: Email & Password Register & Login
+        console.log('\n[HTTP Test 1] POST /api/auth/register (User Registration)...');
+        const authRes = await fetch(`${baseUrl}/api/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                credential: 'test-token:google_sub_http_user_1|user1@httptest.com|Sarah Candidate'
+                fullName: 'Sarah Candidate',
+                email: 'user1@httptest.com',
+                password: 'Password123!',
+                confirmPassword: 'Password123!'
             })
         });
         const authData = await authRes.json();
@@ -61,32 +64,36 @@ async function runHttpTests() {
         assert.strictEqual(authData.user.fullName, 'Sarah Candidate');
         const token1 = authData.token;
         const userId1 = authData.user._id;
-        console.log('✓ Successfully authenticated User 1 via Google');
+        console.log('✓ Successfully registered User 1 via Email/Password');
 
-        // Second call for existing user -> returns 200
-        const loginRes = await fetch(`${baseUrl}/api/auth/google`, {
+        // Login call for existing user -> returns 200
+        const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                credential: 'test-token:google_sub_http_user_1|user1@httptest.com|Sarah Candidate'
+                email: 'user1@httptest.com',
+                password: 'Password123!'
             })
         });
         const loginData = await loginRes.json();
         assert.strictEqual(loginRes.status, 200);
         assert.strictEqual(loginData.success, true);
-        console.log('✓ Successfully logged in existing User 1 via Google');
+        console.log('✓ Successfully logged in existing User 1 via Email/Password');
 
         // Create User 2
-        const authRes2 = await fetch(`${baseUrl}/api/auth/google`, {
+        const authRes2 = await fetch(`${baseUrl}/api/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                credential: 'test-token:google_sub_http_user_2|user2@httptest.com|Alex Second'
+                fullName: 'Alex Second',
+                email: 'user2@httptest.com',
+                password: 'Password123!',
+                confirmPassword: 'Password123!'
             })
         });
         const authData2 = await authRes2.json();
         const token2 = authData2.token;
-        console.log('✓ Successfully authenticated User 2 via Google');
+        console.log('✓ Successfully registered User 2 via Email/Password');
 
         // TEST 2: Protected profile endpoint
         console.log('\n[HTTP Test 2] GET /api/auth/profile (Authorization Verification)...');

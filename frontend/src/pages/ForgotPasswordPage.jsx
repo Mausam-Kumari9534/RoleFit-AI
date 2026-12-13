@@ -10,6 +10,7 @@ import {
   AlertCircle,
   ShieldCheck
 } from 'lucide-react';
+import Logo from '../components/Logo';
 
 const ForgotPasswordPage = () => {
   const [email, setEmail] = useState('');
@@ -44,7 +45,6 @@ const ForgotPasswordPage = () => {
         'If an account exists for this email, a password reset link has been sent.'
       );
     } catch (err) {
-      // Do not expose internal details or email service errors
       setError(
         err.response?.data?.message || 
         'Unable to process your request at this time. Please try again later.'
@@ -55,22 +55,29 @@ const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-center items-center bg-slate-50/60 py-12 px-4 sm:px-6 lg:px-8 min-h-[calc(100vh-3.5rem)]">
+    <div className="min-h-screen bg-[#F0F9FF] flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 py-12">
       <div className="w-full max-w-md">
         
+        {/* Brand Logo Header */}
+        <div className="flex justify-center mb-8">
+          <Link to="/" className="inline-flex hover:opacity-95 transition-opacity" aria-label="RoleFit AI Home">
+            <Logo size="lg" tagline="Career Intelligence" />
+          </Link>
+        </div>
+
         {/* Main Card */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8 w-full transition-all">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 sm:p-10 w-full text-left">
           
           {/* Header */}
           <div className="text-center mb-6">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 mb-4">
-              <KeyRound className="h-6 w-6 text-indigo-600" />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 border border-sky-100 mb-4">
+              <KeyRound className="h-6 w-6 text-[#0284C7]" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
               Forgot your password?
             </h1>
-            <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
-              Enter your registered email and we'll send you a password reset link.
+            <p className="text-sm text-[#475569] mt-1.5 leading-relaxed">
+              Enter your registered email address and we'll send you a secure password reset link.
             </p>
           </div>
 
@@ -113,7 +120,7 @@ const ForgotPasswordPage = () => {
                 <div className="text-center pt-2">
                   <Link 
                     to="/login" 
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0284C7] hover:underline"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     <span>Back to login</span>
@@ -127,7 +134,7 @@ const ForgotPasswordPage = () => {
               <div>
                 <label 
                   htmlFor="forgot-email" 
-                  className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                  className="block text-xs font-semibold text-[#0F172A] uppercase tracking-wider mb-1.5"
                 >
                   Email Address
                 </label>
@@ -143,7 +150,7 @@ const ForgotPasswordPage = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@example.com"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[#0F172A] text-sm shadow-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] transition-all"
                   />
                 </div>
               </div>
@@ -152,7 +159,7 @@ const ForgotPasswordPage = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60 shadow-sm transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369a1] focus:outline-none focus:ring-2 focus:ring-[#0284C7] disabled:opacity-60 shadow-xs transition-colors cursor-pointer"
                 >
                   {isLoading ? (
                     <>
@@ -169,7 +176,7 @@ const ForgotPasswordPage = () => {
               <div className="text-center pt-4 border-t border-slate-100">
                 <Link 
                   to="/login" 
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0284C7] hover:underline"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   <span>Back to login</span>

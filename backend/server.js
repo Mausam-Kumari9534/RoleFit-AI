@@ -36,12 +36,14 @@ app.use(cors({
         const cleanOrigin = origin.replace(/\/+$/, '');
         const isAllowed = 
             allowedOrigins.includes(cleanOrigin) ||
+            /^https?:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?$/.test(cleanOrigin) ||
             /^https:\/\/ai-compatibility-score(-[a-z0-9-]+)?\.vercel\.app$/.test(cleanOrigin);
 
         if (isAllowed) {
             return callback(null, true);
         }
-        return callback(new Error(`CORS blocked for origin: ${origin}`));
+        // Safely disallow without crashing Express pipeline with 500 error
+        return callback(null, false);
     },
     credentials: true
 }));
@@ -55,9 +57,17 @@ app.get('/.well-known/appspecific/com.chrome.devtools.json', (req, res) => {
     res.json({});
 });
 
-// Health-check route for Render
+// Health-check routes for Render and monitoring
 app.get('/', (req, res) => {
     res.send('Backend is running successfully!');
+});
+
+app.get('/api/health', (req, res) => {
+    res.json({
+        success: true,
+        status: 'healthy',
+        timestamp: new Date().toISOString()
+    });
 });
 
 // Routes
@@ -66,9 +76,11 @@ app.use('/api', apiRoutes);
 
 // Database connection
 connectDB().then(() => {
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
     });
+    server.timeout = 120000; // 120 seconds HTTP socket timeout for deep AI analysis
+    server.keepAliveTimeout = 65000;
 });
 
 // Keep-alive for the event loop

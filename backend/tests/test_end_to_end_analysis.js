@@ -37,18 +37,22 @@ async function runLiveAnalysisTest() {
         const port = server.address().port;
         const baseUrl = `http://127.0.0.1:${port}`;
 
-        // 1. Authenticate user
-        const authRes = await fetch(`${baseUrl}/api/auth/google`, {
+        // 1. Authenticate user via Email/Password registration
+        const authRes = await fetch(`${baseUrl}/api/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                credential: 'test-token:google_e2e_sub_999|e2e_candidate@httptest.com|E2E Candidate'
+                fullName: 'E2E Candidate',
+                email: 'e2e_candidate@httptest.com',
+                password: 'Password123!',
+                confirmPassword: 'Password123!'
             })
         });
         const authData = await authRes.json();
-        assert.ok(authRes.status === 200 || authRes.status === 201);
+        assert.strictEqual(authRes.status, 201);
+        assert.ok(authData.token, 'Should return access token');
         const token = authData.token;
-        console.log('✓ Authenticated E2E user with Google');
+        console.log('✓ Registered and authenticated E2E user via email/password');
 
         // 2. Prepare multipart form with test_resume.pdf
         const resumePdfPath = path.join(__dirname, '../test_resume.pdf');

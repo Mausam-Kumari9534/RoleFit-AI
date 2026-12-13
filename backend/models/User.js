@@ -5,61 +5,57 @@ const userSchema = new mongoose.Schema({
     fullName: {
         type: String,
         required: [true, 'Please add a full name'],
+        trim: true,
+        minlength: [2, 'Full name must be at least 2 characters']
     },
     email: {
         type: String,
-        required: [true, 'Please add an email'],
+        required: [true, 'Please add an email address'],
         unique: true,
+        trim: true,
+        lowercase: true,
         match: [
-            /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/,
-            'Please add a valid email',
+            /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,})+$/,
+            'Please add a valid email address',
         ],
     },
+    password: {
+        type: String,
+        required: [true, 'Please provide a password'],
+        minlength: [8, 'Password must be at least 8 characters'],
+        select: false, // Don't return password hash by default
+    },
+    avatar: {
+        type: String,
+        default: '',
+    },
+    authProvider: {
+        type: String,
+        enum: ['local', 'google'],
+        default: 'local',
+    },
+    emailVerified: {
+        type: Boolean,
+        default: true,
+    },
+    // Retain legacy fields so existing records remain intact
     googleId: {
         type: String,
         unique: true,
         sparse: true,
         trim: true,
     },
-    authProvider: {
-        type: String,
-        enum: ['local', 'google'],
-        default: 'google',
-    },
     isPasswordSet: {
         type: Boolean,
-        default: false,
+        default: true,
     },
-    password: {
-        type: String,
-        required: function () {
-            return !this.googleId && this.authProvider === 'local';
-        },
-        minlength: [6, 'Password must be at least 6 characters'],
-        select: false, // Don't return password by default
-    },
-    avatar: {
-        type: String,
-        default: '',
-    },
-    emailVerified: {
-        type: Boolean,
-        default: false,
-    },
-    emailVerificationOtpHash: String,
-    emailVerificationOtpExpiresAt: Date,
-    emailVerificationAttempts: {
-        type: Number,
-        default: 0
-    },
-    lastOtpSentAt: Date,
     passwordResetTokenHash: String,
     passwordResetExpires: Date
 }, {
     timestamps: true
 });
 
-// Encrypt password using bcrypt
+// Encrypt password using bcrypt before saving
 userSchema.pre('save', async function () {
     if (!this.password || !this.isModified('password')) {
         return;
@@ -70,7 +66,7 @@ userSchema.pre('save', async function () {
 
 // Match user entered password to hashed password in database
 userSchema.methods.matchPassword = async function (enteredPassword) {
-    if (!this.password) {
+    if (!this.password || !enteredPassword || typeof enteredPassword !== 'string') {
         return false;
     }
     return await bcrypt.compare(enteredPassword, this.password);

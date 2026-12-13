@@ -7,6 +7,9 @@ import AnalyzePage from './pages/AnalyzePage';
 import AnalysisResultsPage from './pages/AnalysisResultsPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
+import AuthChoicePage from './pages/AuthChoicePage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import ResumeBuilderPage from './pages/ResumeBuilderPage';
 import { AuthProvider, AuthContext } from './context/AuthContext';
 import { Loader2 } from 'lucide-react';
@@ -31,7 +34,7 @@ const ProtectedRoute = ({ children }) => {
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
   return children;
@@ -40,7 +43,15 @@ const ProtectedRoute = ({ children }) => {
 const PublicOnlyRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
 
-  if (loading) {
+  // If already authenticated, redirect to dashboard
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // If auth status is being actively checked AND a local token exists (verifying previous session),
+  // display a brief loading state. If there is no stored token, unauthenticated users see the auth form immediately.
+  const hasStoredToken = Boolean(localStorage.getItem('token'));
+  if (loading && hasStoredToken) {
     return (
       <div className="flex min-h-screen bg-[#F0F9FF] items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -49,10 +60,6 @@ const PublicOnlyRoute = ({ children }) => {
         </div>
       </div>
     );
-  }
-
-  if (user) {
-    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
@@ -67,6 +74,15 @@ function AppContent() {
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route 
+            path="/auth" 
+            element={
+              <PublicOnlyRoute>
+                <AuthChoicePage />
+              </PublicOnlyRoute>
+            } 
+          />
+          <Route path="/get-started" element={<Navigate to="/auth" replace />} />
+          <Route 
             path="/login" 
             element={
               <PublicOnlyRoute>
@@ -79,6 +95,22 @@ function AppContent() {
             element={
               <PublicOnlyRoute>
                 <SignupPage />
+              </PublicOnlyRoute>
+            } 
+          />
+          <Route 
+            path="/forgot-password" 
+            element={
+              <PublicOnlyRoute>
+                <ForgotPasswordPage />
+              </PublicOnlyRoute>
+            } 
+          />
+          <Route 
+            path="/reset-password/:token" 
+            element={
+              <PublicOnlyRoute>
+                <ResetPasswordPage />
               </PublicOnlyRoute>
             } 
           />

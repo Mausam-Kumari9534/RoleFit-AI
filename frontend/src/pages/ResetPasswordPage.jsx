@@ -13,6 +13,7 @@ import {
   ArrowRight,
   RotateCcw
 } from 'lucide-react';
+import Logo from '../components/Logo';
 
 const ResetPasswordPage = () => {
   const { token } = useParams();
@@ -75,21 +76,17 @@ const ResetPasswordPage = () => {
     };
   }, [token, verifyResetToken]);
 
-  // Live password validation checklist
+  // Live password validation
   const hasMinLength = password.length >= 8;
-  const hasUppercase = /[A-Z]/.test(password);
-  const hasLowercase = /[a-z]/.test(password);
-  const hasNumber = /\d/.test(password);
-  const hasSpecial = /[@$!%*?&]/.test(password);
   const passwordsMatch = password.length > 0 && password === confirmPassword;
-  const isPasswordValid = hasMinLength && hasUppercase && hasLowercase && hasNumber && hasSpecial;
+  const isPasswordValid = hasMinLength;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
 
     if (!isPasswordValid) {
-      setFormError('Please fulfill all password requirements before proceeding.');
+      setFormError('Password must be at least 8 characters long.');
       return;
     }
 
@@ -103,7 +100,6 @@ const ResetPasswordPage = () => {
     try {
       await resetPassword(token, password, confirmPassword);
       setIsSuccess(true);
-      // Seamlessly redirect to /login with confirmation message
       setTimeout(() => {
         navigate('/login', {
           replace: true,
@@ -111,7 +107,7 @@ const ResetPasswordPage = () => {
             message: 'Your password has been reset successfully. Please log in with your new password.'
           }
         });
-      }, 1200);
+      }, 1500);
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to reset password. Please try again.';
       setFormError(msg);
@@ -125,21 +121,28 @@ const ResetPasswordPage = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-center items-center bg-slate-50/60 py-12 px-4 sm:px-6 lg:px-8 min-h-[calc(100vh-3.5rem)]">
+    <div className="min-h-screen bg-[#F0F9FF] flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 py-12">
       <div className="w-full max-w-md">
         
+        {/* Brand Logo Header */}
+        <div className="flex justify-center mb-8">
+          <Link to="/" className="inline-flex hover:opacity-95 transition-opacity" aria-label="RoleFit AI Home">
+            <Logo size="lg" tagline="Career Intelligence" />
+          </Link>
+        </div>
+
         {/* Main Card */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8 w-full transition-all">
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8 sm:p-10 w-full text-left">
           
           {/* Header */}
           <div className="text-center mb-6">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 mb-4">
-              <KeyRound className="h-6 w-6 text-indigo-600" />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 border border-sky-100 mb-4">
+              <KeyRound className="h-6 w-6 text-[#0284C7]" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
               Reset Your Password
             </h1>
-            <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
+            <p className="text-sm text-[#475569] mt-1.5 leading-relaxed">
               Create a new secure password for your RoleFit AI account.
             </p>
           </div>
@@ -147,7 +150,7 @@ const ResetPasswordPage = () => {
           {/* Loading verification state */}
           {isVerifyingToken && (
             <div className="py-12 flex flex-col items-center justify-center gap-3 text-slate-500 text-sm">
-              <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+              <Loader2 className="h-6 w-6 animate-spin text-[#0284C7]" />
               <span>Verifying reset link security...</span>
             </div>
           )}
@@ -171,7 +174,7 @@ const ResetPasswordPage = () => {
               <div className="space-y-3">
                 <Link
                   to="/forgot-password"
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369a1] shadow-xs transition-colors"
                 >
                   <RotateCcw className="h-4 w-4" />
                   <span>Request a New Reset Link</span>
@@ -180,7 +183,7 @@ const ResetPasswordPage = () => {
                 <div className="text-center pt-2">
                   <Link
                     to="/login"
-                    className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+                    className="text-sm font-semibold text-[#0284C7] hover:underline"
                   >
                     Back to Login
                   </Link>
@@ -196,16 +199,15 @@ const ResetPasswordPage = () => {
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <div className="space-y-1">
-                <h2 className="text-lg font-bold text-slate-900">Password Reset Successfully!</h2>
-                <p className="text-xs sm:text-sm text-slate-500">
+                <h2 className="text-lg font-bold text-[#0F172A]">Password Reset Successfully!</h2>
+                <p className="text-xs sm:text-sm text-[#475569]">
                   Redirecting you to login with your new credentials...
                 </p>
               </div>
               <div className="pt-2">
                 <Link
                   to="/login"
-                  state={{ message: 'Your password has been reset successfully. Please log in with your new password.' }}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369a1] transition-colors"
                 >
                   <span>Go to Login</span>
                   <ArrowRight className="h-4 w-4" />
@@ -230,7 +232,7 @@ const ResetPasswordPage = () => {
               <div>
                 <label 
                   htmlFor="reset-password" 
-                  className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                  className="block text-xs font-semibold text-[#0F172A] uppercase tracking-wider mb-1.5"
                 >
                   New Password
                 </label>
@@ -245,8 +247,8 @@ const ResetPasswordPage = () => {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter new password"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                    placeholder="Enter new password (min 8 chars)"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 bg-white text-[#0F172A] text-sm shadow-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] transition-all"
                   />
                   <button
                     type="button"
@@ -263,7 +265,7 @@ const ResetPasswordPage = () => {
               <div>
                 <label 
                   htmlFor="reset-confirm-password" 
-                  className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                  className="block text-xs font-semibold text-[#0F172A] uppercase tracking-wider mb-1.5"
                 >
                   Confirm New Password
                 </label>
@@ -279,7 +281,7 @@ const ResetPasswordPage = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter new password"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 bg-white text-[#0F172A] text-sm shadow-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284C7] focus:border-[#0284C7] transition-all"
                   />
                   <button
                     type="button"
@@ -292,32 +294,15 @@ const ResetPasswordPage = () => {
                 </div>
               </div>
 
-              {/* Live Password Strength Checklist */}
+              {/* Live Password Checklist */}
               <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-1.5 text-xs text-slate-600">
-                <div className="font-medium text-slate-700 mb-1">Password Requirements:</div>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  <div className={`flex items-center gap-1.5 ${hasMinLength ? 'text-emerald-600' : 'text-slate-500'}`}>
+                <div className="font-medium text-[#0F172A] mb-1">Password Requirements:</div>
+                <div className="space-y-1">
+                  <div className={`flex items-center gap-1.5 ${hasMinLength ? 'text-emerald-600 font-medium' : 'text-slate-500'}`}>
                     {hasMinLength ? <Check className="h-3.5 w-3.5 shrink-0" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
-                    <span>At least 8 characters</span>
+                    <span>At least 8 characters long</span>
                   </div>
-                  <div className={`flex items-center gap-1.5 ${hasUppercase ? 'text-emerald-600' : 'text-slate-500'}`}>
-                    {hasUppercase ? <Check className="h-3.5 w-3.5 shrink-0" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
-                    <span>One uppercase letter</span>
-                  </div>
-                  <div className={`flex items-center gap-1.5 ${hasLowercase ? 'text-emerald-600' : 'text-slate-500'}`}>
-                    {hasLowercase ? <Check className="h-3.5 w-3.5 shrink-0" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
-                    <span>One lowercase letter</span>
-                  </div>
-                  <div className={`flex items-center gap-1.5 ${hasNumber ? 'text-emerald-600' : 'text-slate-500'}`}>
-                    {hasNumber ? <Check className="h-3.5 w-3.5 shrink-0" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
-                    <span>One number (0-9)</span>
-                  </div>
-                  <div className={`flex items-center gap-1.5 ${hasSpecial ? 'text-emerald-600' : 'text-slate-500'}`}>
-                    {hasSpecial ? <Check className="h-3.5 w-3.5 shrink-0" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
-                    <span>One special character (@$!%*?&)</span>
-                  </div>
-                  <div className={`flex items-center gap-1.5 ${passwordsMatch ? 'text-emerald-600' : 'text-slate-500'}`}>
+                  <div className={`flex items-center gap-1.5 ${passwordsMatch ? 'text-emerald-600 font-medium' : 'text-slate-500'}`}>
                     {passwordsMatch ? <Check className="h-3.5 w-3.5 shrink-0" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
                     <span>Passwords match</span>
                   </div>
@@ -329,7 +314,7 @@ const ResetPasswordPage = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting || !isPasswordValid || !passwordsMatch}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60 shadow-sm transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369a1] focus:outline-none focus:ring-2 focus:ring-[#0284C7] disabled:opacity-60 shadow-xs transition-colors cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>

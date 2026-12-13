@@ -4,10 +4,12 @@ const { GoogleGenAI } = require('@google/genai');
 // Assumes GEMINI_API_KEY is set in environment variables
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-// Model fallback chain: Try verified active models first
+// Model fallback chain: Try low-latency flash-lite models first for fast analysis,
+// then fall back to full flash models if needed.
 const MODELS_TO_TRY = [
-    'gemini-3.5-flash',
     'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash',
     'gemini-flash-latest'
 ];
 
@@ -15,12 +17,16 @@ const executeGemini = async (prompt, isJson = true) => {
     let primaryError = null;
 
     for (const modelName of MODELS_TO_TRY) {
+        const modelStart = Date.now();
         try {
-            console.log(`[Gemini] Attempting analysis with model: ${modelName}`);
+            console.log(`[ANALYSIS:Gemini] Attempting analysis with model: ${modelName}`);
             const response = await ai.models.generateContent({
                 model: modelName,
                 contents: prompt,
             });
+
+            const duration = Date.now() - modelStart;
+            console.log(`[ANALYSIS:Gemini] Model ${modelName} responded successfully in ${duration}ms`);
 
             let text = response.text || '';
             
@@ -33,13 +39,18 @@ const executeGemini = async (prompt, isJson = true) => {
                 if (firstBrace !== -1 && lastBrace !== -1) {
                     clean = clean.substring(firstBrace, lastBrace + 1);
                 }
-                return JSON.parse(clean);
+                try {
+                    return JSON.parse(clean);
+                } catch (parseErr) {
+                    console.error(`[ANALYSIS:Gemini] Model ${modelName} returned non-JSON output:`, parseErr.message);
+                    throw new Error('AI output was not valid JSON.');
+                }
             }
             return text;
             
         } catch (error) {
             const status = error.status || (error.response && error.response.status) || 500;
-            console.error(`[Gemini] Model ${modelName} failed with status ${status}:`, error.message);
+            console.error(`[ANALYSIS:Gemini] Model ${modelName} failed in ${Date.now() - modelStart}ms with status ${status}:`, error.message);
             
             if (status === 401) {
                 primaryError = error;
@@ -63,7 +74,9 @@ const executeGemini = async (prompt, isJson = true) => {
     } else if (status === 404 || msg.includes('404')) {
         errorMessage = "The requested AI models are not available for this account.";
     } else if (status === 503 || msg.includes('503') || msg.toLowerCase().includes('high demand')) {
-        errorMessage = "AI is temporarily unavailable due to high API demand.";
+        errorMessage = "AI is temporarily unavailable due to high API demand. Please retry in a few moments.";
+    } else if (msg.includes('not valid JSON')) {
+        errorMessage = "The AI service response was malformed. Please retry the analysis.";
     }
 
     const err = new Error(errorMessage);

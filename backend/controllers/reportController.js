@@ -32,7 +32,9 @@ const extractJobTitle = (jobDescription) => {
  * @access  Private
  */
 exports.analyzeResume = async (req, res) => {
+    const totalStart = Date.now();
     try {
+        console.log(`[ANALYSIS] Request received from candidate: ${req.user?._id || 'unknown'}`);
         const { jobDescription } = req.body;
         const resumeFile = req.file;
 
@@ -73,15 +75,19 @@ exports.analyzeResume = async (req, res) => {
         }
 
         // 2. Extract text from PDF buffer
+        console.log(`[ANALYSIS] PDF extraction started (size: ${resumeFile.size} bytes)`);
+        const pdfStart = Date.now();
         let resumeText;
         try {
             resumeText = await pdfService.extractText(resumeFile.buffer);
         } catch (pdfError) {
+            console.error(`[ANALYSIS] PDF extraction failed in ${Date.now() - pdfStart}ms:`, pdfError.message);
             return res.status(400).json({ 
                 success: false, 
                 error: pdfError.message || 'Failed to extract text from the uploaded PDF.' 
             });
         }
+        console.log(`[ANALYSIS] PDF extraction completed in ${Date.now() - pdfStart}ms (extracted ${resumeText.length} characters)`);
 
         if (!resumeText || resumeText.length < 50) {
             return res.status(400).json({ 
@@ -91,9 +97,13 @@ exports.analyzeResume = async (req, res) => {
         }
 
         // 3. Request Gemini AI analysis
+        console.log(`[ANALYSIS] Gemini request started (Prompt length: ${resumeText.length + jobDescription.trim().length} chars)`);
+        const geminiStart = Date.now();
         const rawAnalysis = await geminiService.analyze(resumeText, jobDescription.trim());
+        console.log(`[ANALYSIS] Gemini response received in ${Date.now() - geminiStart}ms`);
 
         // 4. Validate and normalize the analysis output
+        const normalizeStart = Date.now();
         const atsBreakdown = {
             technical: sanitizeScore(rawAnalysis.atsBreakdown?.technical, 70),
             keyword: sanitizeScore(rawAnalysis.atsBreakdown?.keyword, 65),
@@ -165,6 +175,8 @@ exports.analyzeResume = async (req, res) => {
 
         const jobTitle = extractJobTitle(jobDescription);
 
+        console.log(`[ANALYSIS] Normalization completed in ${Date.now() - normalizeStart}ms`);
+
         // 5. Persist report in MongoDB strictly associated with authenticated user
         const report = await Report.create({
             user: req.user._id,
@@ -191,6 +203,9 @@ exports.analyzeResume = async (req, res) => {
             }
         });
 
+        const totalTime = Date.now() - totalStart;
+        console.log(`[ANALYSIS] Report document created: ${report._id}. Response sent in ${totalTime}ms total`);
+
         res.status(201).json({
             success: true,
             reportId: report._id,
@@ -198,7 +213,7 @@ exports.analyzeResume = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('[AnalyzeResume Error]:', error.message);
+        console.error(`[ANALYSIS] Failure in ${Date.now() - totalStart}ms:`, error.message);
         const statusCode = error.status || 500;
         res.status(statusCode).json({
             success: false,

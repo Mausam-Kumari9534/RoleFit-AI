@@ -5,7 +5,10 @@ import './index.css'
 import App from './App.jsx'
 
 // Configure global Axios defaults
-axios.defaults.baseURL = import.meta.env.VITE_API_URL || '';
+const rawApiUrl = import.meta.env.VITE_API_URL || '';
+axios.defaults.baseURL = typeof rawApiUrl === 'string' ? rawApiUrl.trim().replace(/\/+$/, '') : '';
+axios.defaults.withCredentials = true;
+axios.defaults.timeout = 10000; // 10 second timeout prevents indefinite hanging requests
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

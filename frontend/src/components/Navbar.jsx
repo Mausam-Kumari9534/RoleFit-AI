@@ -11,7 +11,14 @@ const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Do not render navbar on dedicated full-screen auth pages
-  if (location.pathname === '/login' || location.pathname === '/signup') {
+  if (
+    location.pathname === '/login' || 
+    location.pathname === '/signup' || 
+    location.pathname === '/auth' || 
+    location.pathname === '/get-started' || 
+    location.pathname === '/forgot-password' || 
+    location.pathname.startsWith('/reset-password')
+  ) {
     return null;
   }
 
@@ -279,14 +286,14 @@ const Navbar = () => {
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2.5 rounded-lg text-sm font-semibold text-[#0F172A] border border-[#E2E8F0] hover:bg-slate-50 transition-colors"
                 >
-                  Log in with Google
+                  Log in
                 </Link>
                 <Link
                   to="/signup"
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2.5 rounded-lg text-sm font-semibold text-white bg-[#0284C7] hover:bg-[#0369a1] shadow-xs transition-colors"
                 >
-                  Sign up with Google
+                  Sign up
                 </Link>
               </>
             )}
